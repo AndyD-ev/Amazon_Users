@@ -1,26 +1,64 @@
 import { APIGatewayProxyResult } from "aws-lambda";
 
-export const ok = (data: unknown): APIGatewayProxyResult => ({
-    statusCode: 200,
-    body: JSON.stringify(data)
-})
+export const ok = (data: any) => ({
+  statusCode: 200,
 
-export const badRequest = (message: string): APIGatewayProxyResult => ({
-    statusCode: 400,
-    body: JSON.stringify({message})
-})
+  headers: {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  },
 
-export const unauthorized = (message = "Unauthorized"): APIGatewayProxyResult =>({
-    statusCode: 401, 
-    body: JSON.stringify({message})
-})
+  body: JSON.stringify(data),
+});
 
-export const notFound = (message = "Not found"): APIGatewayProxyResult =>({
-    statusCode: 404, 
-    body: JSON.stringify({message})
-})
+export const badRequest = (message: string) => ({
+  statusCode: 400,
 
-export const internalError = (message = "Internal Server Error"): APIGatewayProxyResult =>({
-    statusCode: 500, 
-    body: JSON.stringify({message})
-})
+  headers: {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  },
+
+  body: JSON.stringify({
+    message,
+  }),
+});
+
+export const unauthorized = (message: string) => ({
+  statusCode: 401,
+
+  headers: {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  },
+
+  body: JSON.stringify({
+    message,
+  }),
+});
+
+export const notFound = (message: string) => ({
+  statusCode: 404,
+
+  headers: {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  },
+
+  body: JSON.stringify({
+    message,
+  }),
+});
+
+export const internalError = (message = "Error interno") => ({
+  statusCode: 500,
+
+  headers: {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Headers": "*",
+  },
+
+  body: JSON.stringify({
+    message,
+  }),
+});

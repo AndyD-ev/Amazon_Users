@@ -4,7 +4,6 @@ frameworkVersion: "4"
 plugins:
   - serverless-localstack
 
-
 custom:
   localstack:
     stages: [local]
@@ -12,12 +11,12 @@ custom:
     edgePort: 4566
     autoStart: false
 
-
 provider:
   name: aws
   runtime: nodejs22.x
   stage: ${opt:stage, 'local'}
   region: us-east-1
+
   environment:
     STAGE: ${self:provider.stage}
     JWT_SECRET: ${ssm:/taller/${self:provider.stage}/jwt-secret, 'local-dev-secret'}
@@ -25,9 +24,11 @@ provider:
     CORS_ORIGINS: ${file(./config/config-${self:provider.stage}.json):CORS_ORIGINS}
     USERS_TABLE: !Ref UsersTable
     REFRESH_TOKENS_TABLE: !Ref RefreshTokensTable
+
   apiGateway:
     restApiId: !ImportValue ${self:provider.stage}-MainRestApiId
     restApiRootResourceId: !ImportValue ${self:provider.stage}-MainRestApiRootResourceId
+
   iamRoleStatements:
     - Effect: Allow
       Action:
@@ -35,6 +36,7 @@ provider:
         - logs:CreateLogStream
         - logs:PutLogEvents
       Resource: "*"
+
     - Effect: Allow
       Action:
         - dynamodb:GetItem
@@ -48,131 +50,123 @@ provider:
         - !GetAtt RefreshTokensTable.Arn
 
 functions:
+
   register:
     name: taller-${self:provider.stage}-Users-Register
     handler: src/handlers/register.register
+
     events:
       - http:
           method: post
           path: /users/register
-          cors:
-            origin: '*'
-            headers:
-              - Content-Type
-              - Authorization
-              - X-Api-Key
-              - X-Amz-Date
-              - X-Amz-Security-Token
-          apiKeyRequired: true
-  
-  login: 
+          cors: true
+
+  login:
     handler: src/handlers/login.login
+
     events:
       - http:
           method: post
           path: /users/login
-          cors:
-            origin: '*'
-            headers:
-              - Content-Type
-              - Authorization
-              - X-Api-Key
-              - X-Amz-Date
-              - X-Amz-Security-Token
-          apiKeyRequired: true
+          cors: true
 
-  getUser: 
+  getUser:
     handler: src/handlers/getUser.getUser
+
     events:
-      - http: 
+      - http:
           method: get
           path: /users/{id}
-          cors:
-            origin: '*'
-            headers:
-              - Content-Type
-              - Authorization
-              - X-Api-Key
-              - X-Amz-Date
-              - X-Amz-Security-Token
+
+          cors: true
+
           apiKeyRequired: true
+
           authorizer:
             type: CUSTOM
             authorizerId: !ImportValue ${self:provider.stage}-MainAuthorizerId
-  
+
   updateUser:
     handler: src/handlers/updateUser.updateUser
+
     events:
-      - http: 
+      - http:
           method: put
           path: /users/{id}
-          cors:
-            origin: '*'
-            headers:
-              - Content-Type
-              - Authorization
-              - X-Api-Key
-              - X-Amz-Date
-              - X-Amz-Security-Token
-          apiKeyRequired: true
+
+          cors: true
+
+
+
           authorizer:
             type: CUSTOM
             authorizerId: !ImportValue ${self:provider.stage}-MainAuthorizerId
 
   deleteUser:
     handler: src/handlers/deleteUser.deleteUser
+
     events:
-      - http: 
+      - http:
           method: delete
           path: /users/{id}
-          cors:
-            origin: '*'
-            headers:
-              - Content-Type
-              - Authorization
-              - X-Api-Key
-              - X-Amz-Date
-              - X-Amz-Security-Token
-          apiKeyRequired: true
+
+          cors: true
+
+
+
           authorizer:
             type: CUSTOM
             authorizerId: !ImportValue ${self:provider.stage}-MainAuthorizerId
 
-
 resources:
   Resources:
+
     UsersTable:
       Type: AWS::DynamoDB::Table
-      Properties: 
+
+      Properties:
         TableName: ${self:service}-${self:provider.stage}-users
+
         BillingMode: PAY_PER_REQUEST
+
         AttributeDefinitions:
           - AttributeName: userId
             AttributeType: S
+
           - AttributeName: email
             AttributeType: S
+
         KeySchema:
           - AttributeName: userId
             KeyType: HASH
+
         GlobalSecondaryIndexes:
           - IndexName: EmailIndex
-            KeySchema: 
+
+            KeySchema:
               - AttributeName: email
                 KeyType: HASH
+
             Projection:
               ProjectionType: ALL
-    
+
     RefreshTokensTable:
       Type: AWS::DynamoDB::Table
-      Properties: 
+
+      Properties:
         TableName: ${self:service}-${self:provider.stage}-refresh-tokens
+
         BillingMode: PAY_PER_REQUEST
+
         AttributeDefinitions:
           - AttributeName: token
             AttributeType: S
+
         KeySchema:
           - AttributeName: token
             KeyType: HASH
+
         TimeToLiveSpecification:
           AttributeName: expiresAt
           Enabled: true
+          
